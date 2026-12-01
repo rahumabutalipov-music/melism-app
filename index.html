@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    body { margin: 0; background: #111; color: #fff; font-family: sans-serif; text-align: center; padding: 12px; }
+    canvas { background: #1b202c; border: 1px solid #334; border-radius: 8px; touch-action: none; }
+    button { margin: 8px 4px; padding: 8px 14px; border-radius: 6px; border: 0; background: #2563eb; color: #fff; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="320" height="280"></canvas><br>
+  <button onclick="clearC()">Тазалау</button>
+  <button onclick="playC()">▶ Тыңдау</button>
+  <script>
+    const c = document.getElementById("c"), x = c.getContext("2d");
+    let pts = [], down = false, ac;
+    x.strokeStyle = "#38bdf8"; x.lineWidth = 3;
+    function draw() {
+      x.clearRect(0, 0, c.width, c.height);
+      if (!pts.length) return;
+      x.beginPath();
+      pts.forEach((p, i) => i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y));
+      x.stroke();
+    }
+    function pos(e) {
+      const r = c.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+    c.onpointerdown = e => { down = true; pts = [pos(e)]; draw(); };
+    c.onpointermove = e => { if (down) { pts.push(pos(e)); draw(); } };
+    window.onpointerup = () => down = false;
+    function clearC() { pts = []; draw(); }
+    function playC() {
+      if (!pts.length) return;
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+      o.type = "triangle";
+      const avgY = pts.reduce((a, b) => a + b.y, 0) / pts.length;
+      const freq = Math.max(180, Math.min(700, 700 - avgY * 1.6));
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(.2, t);
+      g.gain.exponentialRampToValueAtTime(.001, t + 1.2);
+      o.connect(g); g.connect(ac.destination);
+      o.start(t); o.stop(t + 1.2);
+    }
+  </script>
+</body>
+  </html>
